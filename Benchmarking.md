@@ -31,6 +31,21 @@ The queries were tested on two phenotypic datasets with different composition. B
 | Dataset #2 | 100 | 10,000 | 45| 135 million |
 
 ## Queries
+The queries executed represent those used to summarize phenotypic data results. Keep in mind that the results from the queries may be further processed before display and that times reported here do not include render times as stated in the caveats section above.
+
+### Quantitative Measurement Distribution
+This is the query executed to extract the quantitative data collected for a single trait within a single experiment. The data retrieved represents pre-computed means per germplasm and site-year combination.
+
+**Details to come**
+
+### Qualitative Breakdown
+This is the query executed to extract the qualitative data collected for a single trait within a single experiment. The data retrieved represents the observed value per germplasm and site-year combination.
+
+**Details to come**
+
+### Experiment Summary
+This is the query executed on the main phenotype page which summarizes how many traits, experiments, unique site-years and measurements (averaged across reps) in the current Tripal site broken down by crop/organism.
+
 **Details to come**
 
 ## System Specification
