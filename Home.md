@@ -1,0 +1,1 @@
+This module provides a more specialized interface to phenotypic information stored in the chado phenotype table.
