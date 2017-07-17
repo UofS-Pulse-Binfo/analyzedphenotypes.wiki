@@ -34,9 +34,37 @@ The queries were tested on two phenotypic datasets with different composition. B
 The queries executed represent those used to summarize phenotypic data results. Keep in mind that the results from the queries may be further processed before display and that times reported here do not include render times as stated in the caveats section above.
 
 ### Quantitative Measurement Distribution
-This is the query executed to extract the quantitative data collected for a single trait within a single experiment. The data retrieved represents pre-computed means per germplasm and site-year combination.
+This is the query executed to extract the quantitative data collected for a single trait within a single experiment. The data retrieved represents pre-computed means per germplasm and site-year combination for a given trait (denoted :trait_id) and experiment (denoted :project_id).
 
-**Details to come**
+```sql
+SELECT location, year, stock_name, mean
+FROM chado.mview_phenotype
+WHERE experiment_id=:project_id AND trait_id=:trait_id
+```
+This query is made much simpler thanks to the use of a materialized view. For context, the following query is used to generate the materialized view:
+```sql
+SELECT
+  o.genus as organism_genus,
+  trait.cvterm_id as trait_id,
+  trait.name as trait_name,
+  proj.project_id as project_id,
+  proj.name as project_name,
+  loc.value as location,
+  yr.value as year,
+  s.stock_id as germplasm_id,
+  s.name as germplasm_name,
+  avg( CAST(p.value as FLOAT) ) as mean
+FROM chado.phenotype p
+  LEFT JOIN chado.cvterm trait ON trait.cvterm_id=p.attr_id
+  LEFT JOIN chado.project proj USING(project_id)
+  LEFT JOIN chado.stock s USING(stock_id)
+  LEFT JOIN chado.organism o ON o.organism_id=s.organism_id
+  LEFT JOIN chado.phenotypeprop loc ON loc.phenotype_id=p.phenotype_id 
+    AND loc.type_id IN (SELECT cvterm_id FROM chado.cvterm WHERE name='Location')
+  LEFT JOIN chado.phenotypeprop yr ON yr.phenotype_id=p.phenotype_id 
+    AND yr.type_id IN (SELECT cvterm_id FROM chado.cvterm WHERE name='Year')
+GROUP BY trait.cvterm_id, trait.name, proj.project_id, proj.name, loc.value, yr.value, s.stock_id, s.name, o.genus;
+```
 
 ### Qualitative Breakdown
 This is the query executed to extract the qualitative data collected for a single trait within a single experiment. The data retrieved represents the observed value per germplasm and site-year combination.
@@ -44,9 +72,29 @@ This is the query executed to extract the qualitative data collected for a singl
 **Details to come**
 
 ### Experiment Summary
-This is the query executed on the main phenotype page which summarizes how many traits, experiments, unique site-years and measurements (averaged across reps) in the current Tripal site broken down by crop/organism.
-
-**Details to come**
+This is the query executed on the main phenotype page which summarizes how many traits, experiments, unique site-years and measurements (averaged across reps) in the current Tripal site broken down by crop/organism. Currently this query has been fast enough to be executed directly. However, if it ever becomes a problem due to dataset size, it could easily be made into a specialized materialized view.
+```sql
+  (SELECT organism_genus, 1 as num, 1 as count 
+   FROM chado.mview_phenotype 
+   GROUP BY organism_genus)
+UNION 
+  (SELECT organism_genus, 2 as num, count(1) 
+   FROM (SELECT DISTINCT organism_genus, trait_id FROM chado.mview_phenotype) d2 
+   GROUP BY organism_genus)
+UNION 
+  (SELECT organism_genus, 3 as num, count(1) 
+   FROM (SELECT DISTINCT organism_genus, experiment_id FROM chado.mview_phenotype) d3 
+   GROUP BY organism_genus)
+UNION 
+  (SELECT organism_genus, 4 as num, count(1) 
+   FROM (SELECT DISTINCT organism_genus, stock_id FROM chado.mview_phenotype) d4 
+   GROUP BY organism_genus)
+UNION 
+  (SELECT organism_genus, 5 as num, count(1) 
+   FROM chado.mview_phenotype 
+   GROUP BY organism_genus)
+ORDER BY num ASC;
+```
 
 ## System Specification
 Our Production Tripal site is setup on a dedicated two-box system (webserver + database server) with Apache + PHP installed on the first box and PostgreSQL installed on the second box. All testing for this benchmarking was done on a clean Tripal v3 site setup on the same two boxes in order to show queries time on a Production Server versus a less powerful Development server.
