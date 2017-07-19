@@ -11,9 +11,9 @@ Timings were done on July 18,2017
 
 | Dataset | Query | Rep1 | Rep2 | Rep3 | Average |
 |---|---|---|---|---|---|
-| #1 | Quantitative Mview | 32.709 ms |   |   |   |
-| #1 | Quantitative Directly | 1167.909 ms |   |   |   |
-| #1 | Summary | 0.011 ms |   |   |   |
+| #1 | Quantitative Mview | 32.709 ms | 25.628 ms | 25.981 ms | 28.106 ms |
+| #1 | Quantitative Directly | 1167.909 ms | 1159.963 ms | 1158.73 ms | 1162.2 ms |
+| #1 | Summary | 0.011 ms | 0.004 ms | 0.003 ms | 0.006 ms |
 
 - See "Datasets" for a description of the datasets the tests were run on and how they were generated.
 - See "Queries" section below for the exact queries executed.
