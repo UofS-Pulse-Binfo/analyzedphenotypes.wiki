@@ -7,16 +7,13 @@ We decided to do more formal benchmarking on two of our modules for the ISMB 201
 4. Datasets are computationally derived with no missing data points.
 
 ## Timings
-Timings were done on [DATE] **Yet to be done**
+Timings were done on July 18,2017
 
 | Dataset | Query | Rep1 | Rep2 | Rep3 | Average |
 |---|---|---|---|---|---|
-| #1 |  |   |   |   |   |
-| #1 |  |   |   |   |   |
-| #1 |  |   |   |   |   |
-| #2 |  |   |   |   |   |
-| #2 |  |   |   |   |   |
-| #2 |  |   |   |   |   |
+| #1 | Quantitative Mview | 32.709 ms |   |   |   |
+| #1 | Quantitative Directly | 1167.909 ms |   |   |   |
+| #1 | Summary | 0.011 ms |   |   |   |
 
 - See "Datasets" for a description of the datasets the tests were run on and how they were generated.
 - See "Queries" section below for the exact queries executed.
@@ -66,34 +63,10 @@ FROM chado.phenotype p
 GROUP BY trait.cvterm_id, trait.name, proj.project_id, proj.name, loc.value, yr.value, s.stock_id, s.name, o.genus;
 ```
 
-### Qualitative Breakdown
-This is the query executed to extract the qualitative data collected for a single trait within a single experiment. The data retrieved represents the observed value per germplasm and site-year combination.
-
-**Details to come**
-
 ### Experiment Summary
-This is the query executed on the main phenotype page which summarizes how many traits, experiments, unique site-years and measurements (averaged across reps) in the current Tripal site broken down by crop/organism. Currently this query has been fast enough to be executed directly. However, if it ever becomes a problem due to dataset size, it could easily be made into a specialized materialized view.
+This is the query executed on the main phenotype page which summarizes how many traits, experiments, unique site-years and measurements (averaged across reps) in the current Tripal site broken down by crop/organism. This query is greatly improved by the use of a materialized view.
 ```sql
-  (SELECT organism_genus, 1 as num, 1 as count 
-   FROM chado.mview_phenotype 
-   GROUP BY organism_genus)
-UNION 
-  (SELECT organism_genus, 2 as num, count(1) 
-   FROM (SELECT DISTINCT organism_genus, trait_id FROM chado.mview_phenotype) d2 
-   GROUP BY organism_genus)
-UNION 
-  (SELECT organism_genus, 3 as num, count(1) 
-   FROM (SELECT DISTINCT organism_genus, experiment_id FROM chado.mview_phenotype) d3 
-   GROUP BY organism_genus)
-UNION 
-  (SELECT organism_genus, 4 as num, count(1) 
-   FROM (SELECT DISTINCT organism_genus, stock_id FROM chado.mview_phenotype) d4 
-   GROUP BY organism_genus)
-UNION 
-  (SELECT organism_genus, 5 as num, count(1) 
-   FROM chado.mview_phenotype 
-   GROUP BY organism_genus)
-ORDER BY num ASC;
+SELECT * FROM chado.mview_phenotype_summary;
 ```
 
 ## System Specification
